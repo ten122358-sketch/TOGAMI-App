@@ -1,0 +1,1508 @@
+﻿<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>戸上アプリ Well-being</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            /* ブランドカラー定義 */
+            --primary: #FF8C42;       /* Anzu Orange */
+            --primary-light: #FFCC80;
+            --primary-dark: #F57C00;
+            --secondary: #4FC3F7;     /* Onsen Blue */
+            --secondary-dark: #0288D1;
+            --accent: #66BB6A;        /* Nature Green */
+            --bg-body: #F5F7FA;
+            --surface: #FFFFFF;
+            --text-main: #263238;
+            --text-sub: #78909C;
+            --danger: #FF5252;
+            --success: #4CAF50;
+            --gold: #FFD700;
+
+
+            /* UI変数 */
+            --header-height: 60px;
+            --nav-height: 85px;
+            --radius-l: 24px;
+            --radius-m: 16px;
+            --radius-s: 8px;
+            --shadow-card: 0 4px 20px rgba(0,0,0,0.05);
+            --shadow-float: 0 8px 30px rgba(255, 140, 66, 0.3);
+            --safe-top: env(safe-area-inset-top, 20px);
+            --safe-bottom: env(safe-area-inset-bottom, 20px);
+            
+            /* フォントサイズ基底 (remの基準) */
+            --fs-base: 16px; 
+        }
+
+
+        /* 文字サイズ「大」の設定: 全体のスケールを上げる */
+        body.text-large {
+            --fs-base: 22px !important; /* ベースを大きく */
+        }
+
+
+        /* remを使って全ての要素をスケーラブルにする */
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        html { font-size: var(--fs-base); transition: font-size 0.3s; }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
+            background-color: var(--bg-body);
+            color: var(--text-main);
+            margin: 0; padding: 0;
+            padding-top: calc(var(--header-height) + var(--safe-top));
+            padding-bottom: calc(var(--nav-height) + var(--safe-bottom));
+            overflow-x: hidden;
+            user-select: none;
+            font-size: 1rem; /* htmlのフォントサイズに依存 */
+            line-height: 1.5;
+        }
+
+
+        /* --- 共通コンポーネント --- */
+        .hidden { display: none !important; }
+        .fade-in { animation: fadeIn 0.4s cubic-bezier(0.25, 1, 0.5, 1) forwards; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+
+        /* ヘッダー */
+        header {
+            position: fixed; top: 0; left: 0; width: 100%;
+            height: calc(var(--header-height) + var(--safe-top));
+            padding-top: var(--safe-top);
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(12px);
+            display: flex; align-items: center; justify-content: space-between;
+            padding-left: 1.25rem; padding-right: 1.25rem;
+            z-index: 1000; box-shadow: 0 1px 10px rgba(0,0,0,0.05);
+        }
+        .app-logo { font-size: 1.3rem; font-weight: 800; color: var(--text-main); display: flex; align-items: center; gap: 0.5rem; }
+        .app-logo span { color: var(--primary); }
+        .header-actions { display: flex; gap: 0.75rem; }
+        .icon-btn {
+            width: 2.5rem; height: 2.5rem; border-radius: 50%;
+            background: #F1F3F4; color: var(--text-main);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.1rem; cursor: pointer; transition: 0.2s;
+        }
+        .icon-btn:active { transform: scale(0.92); background: var(--primary-light); }
+
+
+        /* ナビゲーション */
+        .bottom-nav {
+            position: fixed; bottom: 0; left: 0; width: 100%;
+            background: var(--surface);
+            height: calc(var(--nav-height) + var(--safe-bottom));
+            padding-bottom: var(--safe-bottom);
+            display: flex; justify-content: space-around; align-items: center;
+            border-top-left-radius: 1.25rem; border-top-right-radius: 1.25rem;
+            box-shadow: 0 -5px 25px rgba(0,0,0,0.05);
+            z-index: 1000;
+        }
+        .nav-item {
+            flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+            color: #B0BEC5; font-size: 0.7rem; gap: 0.25rem; height: 100%; transition: 0.3s;
+        }
+        .nav-item i { font-size: 1.5rem; transition: 0.3s; }
+        .nav-item.active { color: var(--primary); }
+        .nav-item.active i { transform: translateY(-4px); }
+
+
+        /* コンテンツ */
+        .page { display: none; padding: 1.25rem; min-height: 80vh; padding-bottom: 2.5rem; }
+        .page.active { display: block; animation: fadeIn 0.4s ease; }
+
+
+        .card {
+            background: var(--surface); border-radius: var(--radius-l);
+            padding: 1.5rem; margin-bottom: 1.25rem;
+            box-shadow: var(--shadow-card); position: relative; overflow: hidden;
+        }
+        h2 { font-size: 1.5rem; margin: 0 0 1rem; color: var(--text-main); display: flex; align-items: center; gap: 0.6rem; }
+        h2::before { content:''; width:6px; height:1.5rem; background:var(--primary); border-radius:3px; }
+        h3 { font-size: 1.1rem; margin-bottom: 0.6rem; margin-top: 0; }
+        p { margin: 0 0 1rem; color: var(--text-sub); font-size: 1rem; }
+
+
+        .btn {
+            width: 100%; padding: 1rem; border: none; border-radius: 50px;
+            font-size: 1rem; font-weight: bold; color: white;
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            box-shadow: 0 8px 16px rgba(255, 140, 66, 0.3);
+            cursor: pointer; transition: transform 0.1s;
+            display: flex; align-items: center; justify-content: center; gap: 0.6rem;
+            text-decoration: none;
+        }
+        .btn:active { transform: scale(0.96); }
+        .btn.secondary { background: linear-gradient(135deg, var(--secondary), var(--secondary-dark)); box-shadow: 0 8px 16px rgba(79, 195, 247, 0.3); }
+        .btn.outline { background: transparent; border: 2px solid #ddd; color: var(--text-sub); box-shadow: none; }
+        .btn:disabled { background: #ccc; cursor: not-allowed; box-shadow: none; filter: grayscale(1); }
+
+
+        /* モーダル & トースト */
+        .modal-overlay {
+            position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 3000;
+            display: flex; align-items: center; justify-content: center; opacity: 0; pointer-events: none; transition: 0.3s;
+            backdrop-filter: blur(4px);
+        }
+        .modal-overlay.show { opacity: 1; pointer-events: auto; }
+        .modal-content {
+            background: white; width: 85%; max-width: 340px; border-radius: var(--radius-l); padding: 2rem 1.25rem;
+            text-align: center; transform: scale(0.9); transition: 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+        }
+        .modal-overlay.show .modal-content { transform: scale(1); }
+        .modal-icon { font-size: 3rem; margin-bottom: 1rem; color: var(--primary); }
+        .modal-btns { display: flex; gap: 0.6rem; margin-top: 1.25rem; }
+        .modal-btns .btn { flex: 1; padding: 0.75rem; font-size: 0.9rem; }
+
+
+        .toast-container {
+            position: fixed; bottom: calc(var(--nav-height) + var(--safe-bottom) + 1.25rem); left: 0; right: 0;
+            display: flex; flex-direction: column; align-items: center; pointer-events: none; z-index: 2000;
+        }
+        .toast {
+            background: rgba(38, 50, 56, 0.95); color: white; padding: 0.75rem 1.5rem;
+            border-radius: 30px; margin-top: 0.6rem; font-size: 0.9rem;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+            animation: toastUp 0.3s ease, toastFade 3s forwards;
+        }
+        @keyframes toastUp { from { transform: translateY(20px); opacity:0; } to { transform: translateY(0); opacity:1; } }
+        @keyframes toastFade { 0%, 80% { opacity:1; } 100% { opacity:0; visibility:hidden; } }
+
+
+        /* ホーム */
+        .hero-section {
+            background: linear-gradient(120deg, var(--primary), #FFB74D);
+            border-radius: var(--radius-l); padding: 1.8rem; color: white;
+            margin-bottom: 1.5rem; position: relative; box-shadow: var(--shadow-float);
+        }
+        .weather-widget { position: absolute; top: 1.25rem; right: 1.25rem; text-align: right; font-size: 0.9rem; }
+        .points-display { margin-top:1.25rem; font-weight:bold; font-size:2rem; cursor: pointer; display: inline-block; transition: 0.2s; }
+        .points-display:active { transform: scale(0.95); opacity: 0.8; }
+        
+        .menu-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem; }
+        .menu-card {
+            background: var(--surface); border-radius: var(--radius-m); padding: 1.25rem;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            min-height: 9rem; text-align: center; box-shadow: var(--shadow-card);
+            transition: transform 0.1s; position: relative;
+        }
+        .menu-card:active { transform: scale(0.95); }
+        .menu-icon { font-size: 2.5rem; margin-bottom: 0.75rem; }
+        .menu-label { font-weight: bold; font-size: 1rem; color: var(--text-main); line-height: 1.3; }
+        .menu-sub { font-size: 0.75rem; color: var(--text-sub); margin-top: 0.25rem; }
+
+
+        /* ガチャ・ポイント */
+        .tab-group { display: flex; gap: 0.6rem; margin-bottom: 1.25rem; }
+        .tab-btn { flex: 1; padding: 0.75rem; border-radius: 1.25rem; border: none; font-weight: bold; color: var(--text-sub); background: #eee; cursor: pointer; transition: 0.3s; font-size: 0.9rem; }
+        .tab-btn.active { background: var(--primary); color: white; box-shadow: 0 4px 10px rgba(255, 140, 66, 0.3); }
+
+
+        .gacha-stage {
+            height: 15.5rem; position: relative; display: flex; align-items: center; justify-content: center;
+            background: #FFF3E0; border-radius: var(--radius-l); overflow: hidden; margin-bottom: 1.25rem;
+            border: 4px solid var(--primary);
+        }
+        .gacha-stage.shake-machine { animation: machineShake 0.5s cubic-bezier(.36,.07,.19,.97) both infinite; }
+        @keyframes machineShake {
+            10%, 90% { transform: translate3d(-2px, 0, 0); }
+            20%, 80% { transform: translate3d(4px, 0, 0); }
+            30%, 50%, 70% { transform: translate3d(-6px, 0, 0); }
+            40%, 60% { transform: translate3d(6px, 0, 0); }
+        }
+        .gacha-machine-img { font-size: 8rem; color: var(--primary); z-index: 1; transition: 0.2s; }
+        .capsule {
+            position: absolute; font-size: 5rem; color: var(--secondary); opacity: 0;
+            top: 20%; z-index: 10;
+        }
+        .capsule.animate { animation: capsuleFall 1.0s cubic-bezier(0.68, -0.55, 0.27, 1.55) forwards; }
+        @keyframes capsuleFall {
+            0% { top: -20%; opacity: 1; transform: rotate(0deg); }
+            60% { top: 60%; transform: rotate(720deg); }
+            80% { top: 50%; transform: rotate(700deg); }
+            100% { top: 55%; opacity: 1; transform: rotate(720deg) scale(1.5); }
+        }
+        
+        .gacha-result-overlay {
+            position: fixed; inset: 0; background: rgba(0,0,0,0.85); z-index: 4000;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            opacity: 0; pointer-events: none; transition: 0.5s;
+        }
+        .gacha-result-overlay.active { opacity: 1; pointer-events: auto; }
+        .gacha-card {
+            background: white; width: 80%; padding: 2rem; border-radius: 1.25rem; text-align: center;
+            transform: scale(0.5); opacity: 0; transition: 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            position: relative; z-index: 4001;
+            box-shadow: 0 0 50px rgba(255, 215, 0, 0.5);
+        }
+        .gacha-result-overlay.active .gacha-card { transform: scale(1); opacity: 1; transition-delay: 0.2s; }
+        .confetti {
+            position: absolute; width: 10px; height: 10px; background: #f00;
+            animation: confettiFall 3s linear forwards; z-index: 4002;
+        }
+        @keyframes confettiFall {
+            0% { transform: translateY(-10vh) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(110vh) rotate(720deg); opacity: 0; }
+        }
+
+
+        .coupon-ticket {
+            background: #fff; border: 2px dashed var(--primary);
+            padding: 1rem; margin: 0.6rem 0; border-radius: 0.75rem;
+            display: flex; align-items: center; gap: 1rem; text-align: left;
+        }
+        .coupon-icon { font-size: 2rem; color: var(--secondary); width: 3rem; text-align: center; }
+        .coupon-content h4 { margin: 0; color: var(--text-main); font-size: 1rem; }
+        .coupon-content p { margin: 0.25rem 0 0; font-size: 0.8rem; color: var(--text-sub); }
+
+
+        .exchange-item {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 1rem; border-bottom: 1px solid #eee;
+        }
+        .exchange-btn { padding: 0.5rem 1rem; border-radius: 1.25rem; font-size: 0.8rem; background: var(--accent); color: white; border: none; cursor: pointer; }
+
+
+        /* アミューズメント */
+        .amusement-hero {
+            height: 10rem; border-radius: var(--radius-l); margin-bottom: 1.25rem;
+            background: linear-gradient(rgba(0,0,0,0.3), rgba(0,0,0,0.6)), url('https://images.unsplash.com/photo-1533050487297-09b450131914?auto=format&fit=crop&w=800&q=80') center/cover;
+            display: flex; align-items: flex-end; padding: 1.25rem; color: white;
+        }
+        .game-select-card { 
+            display: flex; align-items: center; gap: 1.25rem; padding: 1.25rem; 
+            cursor: pointer; margin-bottom: 1rem; background: white; border-radius: var(--radius-m);
+            box-shadow: var(--shadow-card); transition: 0.1s;
+        }
+        .game-select-card:active { transform: scale(0.97); }
+        .game-thumb { width: 3.75rem; height: 3.75rem; border-radius: 0.75rem; background: #eee; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; flex-shrink: 0; }
+
+
+        /* クイズ画面 */
+        .quiz-category-title { font-size: 1rem; font-weight: bold; margin: 1.25rem 0 0.6rem; color: var(--text-sub); }
+        .quiz-btn-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.6rem; }
+        .quiz-mode-btn {
+            background: white; border: 2px solid #E0E0E0; border-radius: 0.75rem; padding: 1rem 0.25rem;
+            text-align: center; cursor: pointer; transition: 0.2s; font-size: 0.95rem;
+        }
+        .quiz-mode-btn:active { background: #f5f5f5; transform: scale(0.95); }
+        
+        .quiz-container { text-align: center; padding-top: 1.25rem; }
+        .quiz-progress { height: 0.5rem; background: #eee; border-radius: 4px; margin-bottom: 1.8rem; overflow: hidden; }
+        .quiz-bar { height: 100%; background: var(--secondary); width: 0%; transition: width 0.3s; }
+        .quiz-question { font-size: 1.3rem; font-weight: bold; margin-bottom: 1.8rem; line-height: 1.6; text-align: left; }
+        .quiz-options { display: grid; gap: 0.75rem; }
+        .quiz-btn { padding: 1.1rem; border: 2px solid #E0E0E0; border-radius: 0.75rem; background: white; font-size: 1rem; font-weight: bold; transition: 0.2s; cursor: pointer; }
+        .quiz-btn:active { background: #f5f5f5; border-color: var(--secondary); transform: scale(0.98); }
+
+
+        /* スタンプラリー */
+        .stamp-card-view {
+            background: #FFFBE6; border: 4px double #D4AF37; border-radius: 0.6rem;
+            padding: 1rem; margin-bottom: 1.25rem; position: relative;
+            box-shadow: inset 0 0 30px rgba(0,0,0,0.05);
+        }
+        .stamp-card-title {
+            text-align: center; font-family: serif; color: #5D4037;
+            border-bottom: 1px solid #D4AF37; padding-bottom: 0.6rem; margin-bottom: 0.6rem; font-weight: bold; font-size: 1.1rem;
+        }
+        .stamp-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; justify-items: center; }
+        .stamp-slot {
+            width: 4.5rem; height: 4.5rem; border: 2px dashed #BCAAA4; border-radius: 50%;
+            display: flex; flex-direction: column; align-items: center; justify-content: center; position: relative;
+            background: rgba(255,255,255,0.5);
+        }
+        .stamp-mark {
+            width: 4rem; height: 4rem; border: 2px solid #D32F2F; border-radius: 50%;
+            color: #D32F2F; display: flex; align-items: center; justify-content: center;
+            font-weight: bold; font-family: serif; transform: rotate(-15deg);
+            font-size: 0.8rem; background: rgba(211, 47, 47, 0.1);
+            position: absolute; opacity: 0; transform: scale(2) rotate(-15deg); transition: 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            text-align: center; line-height: 1.1; top: 0.25rem; left: 0.25rem;
+        }
+        .stamp-mark.visible { opacity: 1; transform: scale(1) rotate(-15deg); }
+
+
+        .map-view {
+            background: #E8F5E9; height: 22rem; border-radius: var(--radius-l);
+            position: relative; overflow: hidden; margin-bottom: 1.25rem; border: 4px solid white; box-shadow: inset 0 0 20px rgba(0,0,0,0.1);
+        }
+        .map-spot {
+            position: absolute; width: 2rem; height: 2rem; background: white;
+            border-radius: 50%; border: 2px solid var(--text-sub);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 0.9rem; color: var(--text-sub); cursor: pointer;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.2); transition: 0.3s; z-index: 5;
+        }
+        .map-spot.active { border-color: var(--primary); color: var(--primary); transform: scale(1.2); z-index: 10; animation: bounce 2s infinite; }
+        .map-spot.stamped { background: var(--primary); color: white; border-color: white; transform: scale(1); animation: none; }
+        @keyframes bounce { 0%, 20%, 50%, 80%, 100% {transform: translateY(0);} 40% {transform: translateY(-10px);} 60% {transform: translateY(-5px);} }
+
+
+        /* 温泉診断 */
+        .chat-ui { display: flex; flex-direction: column; gap: 1rem; margin-bottom: 5rem; }
+        .chat-msg { 
+            background: white; padding: 1rem; border-radius: 0 1rem 1rem 1rem;
+            align-self: flex-start; max-width: 90%; box-shadow: var(--shadow-card); line-height: 1.6;
+        }
+        .chat-msg.user { background: var(--secondary-dark); color: white; border-radius: 1rem 0 1rem 1rem; align-self: flex-end; }
+        .chat-options { display: grid; gap: 0.6rem; position: fixed; bottom: 5rem; left: 1.25rem; right: 1.25rem; z-index: 100; }
+
+
+        /* おみくじ */
+        .omikuji-stage { 
+            height: 22rem; display: flex; align-items: center; justify-content: center; 
+            perspective: 1000px; position: relative; overflow: hidden;
+            background: radial-gradient(circle, #FFF 0%, #FFF3E0 100%);
+            border-radius: var(--radius-l);
+        }
+        .omikuji-box-img { 
+            font-size: 8rem; color: var(--primary); cursor: pointer; 
+            text-shadow: 0 5px 15px rgba(255, 140, 66, 0.4); 
+            z-index: 10; transition: transform 0.1s;
+        }
+        .omikuji-stick {
+            position: absolute; width: 1.25rem; height: 7.5rem; background: #FFD700;
+            top: 50%; left: 50%; margin-left: -0.6rem; margin-top: -3.75rem;
+            z-index: 5; transform: translateY(6rem); opacity: 0;
+        }
+        .shaking { animation: violentShake 0.5s cubic-bezier(.36,.07,.19,.97) both infinite; }
+        @keyframes violentShake { 0% { transform: translate(1px, 1px) rotate(0deg); } 10% { transform: translate(-1px, -2px) rotate(-1deg); } 20% { transform: translate(-3px, 0px) rotate(1deg); } 30% { transform: translate(3px, 2px) rotate(0deg); } 40% { transform: translate(1px, -1px) rotate(1deg); } 50% { transform: translate(-1px, 2px) rotate(-1deg); } 60% { transform: translate(-3px, 1px) rotate(0deg); } 70% { transform: translate(3px, 1px) rotate(-1deg); } 80% { transform: translate(-1px, -1px) rotate(1deg); } 90% { transform: translate(1px, 2px) rotate(0deg); } 100% { transform: translate(1px, -2px) rotate(-1deg); } }
+        .stick-appear { animation: stickOut 1s forwards; }
+        @keyframes stickOut { 0% { transform: translateY(50px); opacity:1; } 100% { transform: translateY(-150px); opacity:1; } }
+        .sakura {
+            position: absolute; background-color: #ffc0cb; border-radius: 100% 0 100% 0; opacity: 0;
+            width: 10px; height: 10px; animation: fall-sakura 4s linear infinite; z-index: 20;
+        }
+        @keyframes fall-sakura {
+            0% { top: -10%; transform: rotate(0deg); opacity: 1; }
+            100% { top: 110%; transform: rotate(360deg); opacity: 0; }
+        }
+
+
+        /* アカウント他 */
+        .point-circle {
+            width: 9rem; height: 9rem; border-radius: 50%;
+            background: conic-gradient(var(--primary) 0%, #eee 0);
+            display: flex; align-items: center; justify-content: center;
+            margin: 0 auto 1.25rem; position: relative;
+        }
+        .point-inner { width: 7.5rem; height: 7.5rem; background: white; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+        .user-name-container { display: flex; justify-content: center; align-items: center; gap: 0.6rem; margin-bottom: 1.25rem; }
+        .name-display { font-size: 1.5rem; font-weight: bold; }
+        .edit-icon { color: var(--text-sub); cursor: pointer; font-size: 1rem; }
+        .name-edit-box { display: none; gap: 5px; }
+        .name-edit-box.active { display: flex; }
+        .name-input { padding: 0.5rem; border-radius: 0.5rem; border: 1px solid #ddd; font-size: 1rem; width: 10rem; }
+        
+        .setting-group { display: flex; justify-content: space-between; align-items: center; padding: 1rem 0; border-bottom: 1px solid #eee; }
+        .setting-label { font-size: 1rem; font-weight: bold; }
+        .toggle-switch { position: relative; display: inline-block; width: 50px; height: 26px; }
+        .toggle-switch input { opacity: 0; width: 0; height: 0; }
+        .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #ccc; transition: .4s; border-radius: 34px; }
+        .slider:before { position: absolute; content: ""; height: 20px; width: 20px; left: 3px; bottom: 3px; background-color: white; transition: .4s; border-radius: 50%; }
+        input:checked + .slider { background-color: var(--primary); }
+        input:checked + .slider:before { transform: translateX(24px); }
+        .setting-select { padding: 0.5rem; border-radius: 0.5rem; border: 1px solid #ddd; background: #fff; font-size: 0.9rem; }
+
+
+        .feedback-overlay {
+            position: fixed; inset: 0; z-index: 2000;
+            display: flex; align-items: center; justify-content: center;
+            background: rgba(255,255,255,0.9); pointer-events: none; opacity: 0; transition: opacity 0.3s;
+        }
+        .feedback-icon { font-size: 8rem; transform: scale(0.5); transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+        .correct { color: var(--success); }
+        .incorrect { color: var(--danger); }
+        .feedback-active { opacity: 1; }
+        .feedback-active .feedback-icon { transform: scale(1); }
+
+
+    </style>
+</head>
+<body>
+
+
+    <header>
+        <div class="app-logo"><i class="fa-solid fa-leaf"></i> <span data-i18n="app_name">戸上アプリ</span></div>
+        <div class="header-actions">
+            <div class="icon-btn" onclick="openPage('page-info')"><i class="fa-solid fa-book-open"></i></div>
+            <div class="icon-btn" onclick="openPage('page-settings')"><i class="fa-solid fa-gear"></i></div>
+        </div>
+    </header>
+
+
+    <main>
+        <div id="modal-overlay" class="modal-overlay">
+            <div class="modal-content">
+                <div id="modal-icon" class="modal-icon"></div>
+                <h3 id="modal-title" style="margin:0 0 10px;">Title</h3>
+                <p id="modal-msg" style="color:#666; margin:0 0 20px;">Message</p>
+                <div id="modal-btns-area" class="modal-btns">
+                    </div>
+            </div>
+        </div>
+        
+        <div id="flash-overlay" class="flash-overlay"></div>
+        <div id="toast-container" class="toast-container"></div>
+
+
+        <div id="page-home" class="page active">
+            <div class="hero-section">
+                <div class="weather-widget">
+                    <i class="fa-solid fa-sun"></i> 6°C<br><span data-i18n="chikuma_city">千曲市</span>
+                </div>
+                <h1 style="margin:0; font-size:1.4rem;" data-i18n="hello">こんにちは</h1>
+                <p style="margin:5px 0 0; opacity:0.9;" data-i18n="feeling_query">今日の気分はいかがですか？</p>
+                <div class="points-display" onclick="openPage('page-point-hub')">
+                    <i class="fa-solid fa-coins"></i> <span id="home-points">--</span> <span style="font-size:1rem;">pt</span>
+                    <div style="font-size:0.7rem; opacity:0.8; font-weight:normal;" data-i18n="tap_points">タップして使う・貯める</div>
+                </div>
+            </div>
+
+
+            <h2 data-i18n="menu">メニュー</h2>
+            <div class="menu-grid">
+                <div class="menu-card" onclick="openPage('page-amusement-menu')">
+                    <i class="fa-solid fa-gamepad menu-icon" style="color: #FF6B6B;"></i>
+                    <div class="menu-label" data-i18n="amusement">アミューズメント</div>
+                    <div class="menu-sub" data-i18n="amusement_sub">クイズ・スタンプラリー</div>
+                </div>
+
+
+                <div class="menu-card" onclick="startOnsenDiagnosis()">
+                    <i class="fa-solid fa-hot-tub-person menu-icon" style="color: var(--secondary);"></i>
+                    <div class="menu-label" data-i18n="onsen_diag">温泉診断</div>
+                    <div class="menu-sub" data-i18n="onsen_diag_sub">あなたに合う湯</div>
+                </div>
+
+
+                <div class="menu-card" onclick="openPage('page-kairan')">
+                    <i class="fa-solid fa-clipboard-list menu-icon" style="color: var(--accent);"></i>
+                    <div class="menu-label" data-i18n="kairan">回覧板</div>
+                    <div class="menu-sub" data-i18n="kairan_sub">デジタル回覧板</div>
+                </div>
+
+
+                <div class="menu-card" onclick="openPage('page-random')">
+                    <i class="fa-solid fa-store menu-icon" style="color: #AB47BC;"></i>
+                    <div class="menu-label" data-i18n="random_shop">ランダムお店</div>
+                    <div class="menu-sub" data-i18n="random_shop_sub">今日のおみくじ</div>
+                </div>
+            </div>
+        </div>
+
+
+        <div id="page-point-hub" class="page">
+            <button class="btn outline" onclick="openPage('page-home')" style="margin-bottom:15px; width:auto;"><i class="fa-solid fa-arrow-left"></i> <span data-i18n="back_home">ホームへ</span></button>
+            <div style="text-align:center; margin-bottom:20px;">
+                <div style="font-size:0.9rem; color:var(--text-sub);" data-i18n="current_points">現在の保有ポイント</div>
+                <div style="font-size:2.5rem; font-weight:bold; color:var(--primary);"><i class="fa-solid fa-coins"></i> <span id="hub-points">--</span></div>
+            </div>
+
+
+            <div class="tab-group">
+                <button class="tab-btn active" onclick="switchPointTab('gacha')" id="tab-gacha" data-i18n="coupon_gacha">クーポンガチャ</button>
+                <button class="tab-btn" onclick="switchPointTab('exchange')" id="tab-exchange" data-i18n="point_exchange">ポイント交換</button>
+            </div>
+
+
+            <div id="content-gacha">
+                <div class="card gacha-stage" id="gacha-machine">
+                    <i class="fa-solid fa-box gacha-machine-img" id="machine-icon"></i>
+                    <i class="fa-solid fa-capsule capsule" id="gacha-capsule"></i>
+                </div>
+                <div style="text-align:center; margin-bottom:20px; font-size:0.9rem; color:#666;" data-i18n="gacha_desc">
+                    1回 100pt でお得なクーポンが当たる！
+                </div>
+                <button class="btn" onclick="playGacha()" id="btn-draw-gacha" data-i18n="gacha_btn">
+                    100ptで回す
+                </button>
+            </div>
+
+
+            <div id="gacha-result-overlay" class="gacha-result-overlay">
+                <div id="confetti-container"></div>
+                <div class="gacha-card">
+                    <h2 style="color:var(--primary); justify-content:center; font-size:2rem;">GET!</h2>
+                    <div id="new-coupon-display"></div>
+                    <button class="btn" onclick="closeGachaResult()" data-i18n="receive_btn">受け取る</button>
+                </div>
+            </div>
+
+
+            <div id="content-exchange" class="hidden">
+                <div class="card">
+                    <h3><i class="fa-solid fa-gift"></i> <span data-i18n="point_exchange">ポイント交換</span></h3>
+                    <p style="font-size:0.8rem; margin-bottom:15px;" data-i18n="exchange_desc">貯まったポイントを景品と交換できます。</p>
+                    
+                    <div class="exchange-item">
+                        <div>
+                            <div style="font-weight:bold;" data-i18n="item_sticker">戸上アプリ特製ステッカー</div>
+                            <div style="font-size:0.8rem; color:#888;">300 pt</div>
+                        </div>
+                        <button class="exchange-btn" onclick="exchangeItem('Sticker', 300)" data-i18n="exchange_btn">交換</button>
+                    </div>
+                    <div class="exchange-item">
+                        <div>
+                            <div style="font-weight:bold;" data-i18n="item_bag">千曲市オリジナルエコバッグ</div>
+                            <div style="font-size:0.8rem; color:#888;">800 pt</div>
+                        </div>
+                        <button class="exchange-btn" onclick="exchangeItem('EcoBag', 800)" data-i18n="exchange_btn">交換</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+
+        <div id="page-my-coupons" class="page">
+             <button class="btn outline" onclick="openPage('page-account')" style="margin-bottom:15px; width:auto;"><i class="fa-solid fa-arrow-left"></i> <span data-i18n="back">戻る</span></button>
+             <h2 data-i18n="my_coupons">所持クーポン</h2>
+             <div id="coupon-list-container" style="padding-bottom:20px;"></div>
+        </div>
+
+
+        <div id="page-amusement-menu" class="page">
+            <button class="btn outline" onclick="openPage('page-home')" style="margin-bottom:20px; width:auto; display:inline-flex;">
+                <i class="fa-solid fa-arrow-left"></i> <span data-i18n="back">戻る</span>
+            </button>
+            <h2 data-i18n="amusement">アミューズメント</h2>
+            <div class="amusement-hero">
+                <div>
+                    <h3 style="margin:0;" data-i18n="enjoy_chikuma">千曲を楽しむ</h3>
+                    <p data-i18n="earn_points">遊びながらポイントを貯めよう！</p>
+                </div>
+            </div>
+            
+            <div class="card game-select-card" onclick="openPage('page-quiz-menu')">
+                <div class="game-thumb" style="background:#FFF3E0; color:var(--primary);"><i class="fa-solid fa-graduation-cap"></i></div>
+                <div class="game-info">
+                    <h3 data-i18n="quiz_challenge">クイズに挑戦</h3>
+                    <p data-i18n="quiz_desc">千曲市の歴史や地理を学ぼう。</p>
+                </div>
+            </div>
+
+
+            <div class="card game-select-card" onclick="initStampRally()">
+                <div class="game-thumb" style="background:#E1F5FE; color:var(--secondary);"><i class="fa-solid fa-map-location-dot"></i></div>
+                <div class="game-info">
+                    <h3 data-i18n="stamp_rally">戸上スタンプラリー</h3>
+                    <p data-i18n="stamp_desc">街を歩いて9箇所のスタンプを集めよう。</p>
+                </div>
+            </div>
+        </div>
+
+
+        <div id="page-quiz-menu" class="page">
+            <button class="btn outline" onclick="openPage('page-amusement-menu')" style="margin-bottom:20px; width:auto; display:inline-flex;">
+                <i class="fa-solid fa-arrow-left"></i> <span data-i18n="back">戻る</span>
+            </button>
+            <h2 data-i18n="select_quiz">クイズ選択</h2>
+            
+            <div class="card">
+                <h3 data-i18n="difficulty_select">難易度で選ぶ</h3>
+                <div class="quiz-btn-grid">
+                    <div class="quiz-mode-btn" onclick="tryStartQuiz('easy', 'easy')"><span data-i18n="quiz_easy">簡単</span><br><span style="font-size:0.7rem;">+10pt</span></div>
+                    <div class="quiz-mode-btn" onclick="tryStartQuiz('normal', 'normal')"><span data-i18n="quiz_normal">普通</span><br><span style="font-size:0.7rem;">+20pt</span></div>
+                    <div class="quiz-mode-btn" onclick="tryStartQuiz('hard', 'hard')"><span data-i18n="quiz_hard">難しい</span><br><span style="font-size:0.7rem;">+30pt</span></div>
+                </div>
+
+
+                <h3 data-i18n="genre_select" style="margin-top:20px;">ジャンルで選ぶ</h3>
+                <div class="quiz-btn-grid" style="grid-template-columns: repeat(2, 1fr);">
+                    <div class="quiz-mode-btn" onclick="tryStartQuiz('history', 'history')"><span data-i18n="quiz_history">歴史</span><br><span style="font-size:0.7rem;">+25pt</span></div>
+                    <div class="quiz-mode-btn" onclick="tryStartQuiz('geography', 'geography')"><span data-i18n="quiz_geography">地理</span><br><span style="font-size:0.7rem;">+25pt</span></div>
+                </div>
+            </div>
+        </div>
+
+
+        <div id="page-quiz-game" class="page">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+                <button class="btn outline" onclick="quitQuiz()" style="width:auto; padding:0.5rem 1rem; font-size:0.8rem;" data-i18n="quit">中断</button>
+                <div style="font-weight:bold;">Q. <span id="quiz-num">1</span>/3</div>
+            </div>
+            <div class="quiz-container">
+                <div class="quiz-progress"><div id="quiz-bar-fill" class="quiz-bar"></div></div>
+                <div id="quiz-content">
+                    <div style="margin-bottom:10px; color:var(--primary); font-weight:bold;" id="quiz-genre-label"></div>
+                    <div class="quiz-question" id="question-text">Question</div>
+                    <div class="quiz-options" id="answer-buttons"></div>
+                </div>
+                <div id="quiz-result-view" class="hidden">
+                    <i class="fa-solid fa-trophy" style="font-size:4rem; color:#FFD700; margin-bottom:20px;"></i>
+                    <h3 data-i18n="quiz_finished">クイズ終了！</h3>
+                    <p data-i18n="your_score">あなたの正解数は...</p>
+                    <div style="font-size:3rem; font-weight:bold; color:var(--primary); margin:10px 0;"><span id="quiz-score">0</span> / 3</div>
+                    <p>GET: <span id="quiz-points">0</span> pt</p>
+                    <button class="btn" onclick="openPage('page-quiz-menu')" data-i18n="back_menu">メニューへ戻る</button>
+                </div>
+            </div>
+        </div>
+
+
+        <div id="page-stamp-rally" class="page">
+            <button class="btn outline" onclick="openPage('page-amusement-menu')" style="margin-bottom:15px; width:auto;"><i class="fa-solid fa-arrow-left"></i> <span data-i18n="back">戻る</span></button>
+            <h2 data-i18n="stamp_rally">戸上スタンプラリー</h2>
+            
+            <div class="stamp-card-view">
+                <div class="stamp-card-title" data-i18n="stamp_book">千曲 散策帖 (全9箇所)</div>
+                <div class="stamp-grid" id="stamp-grid-container">
+                    </div>
+            </div>
+            
+            <div class="map-view" id="stamp-map"></div>
+            
+            <div class="card">
+                <h3 id="spot-name" data-i18n="select_spot">スポットを選択してください</h3>
+                <p id="spot-desc" style="color:#666;" data-i18n="tap_pin_desc">地図上のピンをタップして詳細を確認しましょう。</p>
+                <button class="btn secondary" id="stamp-btn" disabled>
+                    <i class="fa-solid fa-location-dot"></i> <span data-i18n="check_in">チェックイン</span>
+                </button>
+            </div>
+        </div>
+
+
+        <div id="page-onsen" class="page">
+            <button class="btn outline" onclick="openPage('page-home')" style="margin-bottom:15px; width:auto;" data-i18n="quit">中断</button>
+            <h2 data-i18n="onsen_diag">温泉診断</h2>
+            <div id="onsen-chat-area" class="chat-ui"></div>
+            <div id="onsen-options" class="chat-options"></div>
+        </div>
+
+
+        <div id="page-kairan" class="page">
+            <button class="btn outline" onclick="openPage('page-home')" style="margin-bottom:15px; width:auto;" data-i18n="back">戻る</button>
+            <h2 data-i18n="kairan">デジタル回覧板</h2>
+            <div class="kairan-list" id="kairan-list-view">
+                <div class="kairan-item urgent" style="background:white; padding:15px; border-radius:12px; margin-bottom:10px; border-left:4px solid var(--danger);" onclick="showAlertModal(t('notice_important'), t('notice_trash_msg'), 'fa-triangle-exclamation')">
+                    <div><div style="font-size:0.8rem;">2026.02.01</div><div style="font-weight:bold;" data-i18n="notice_trash_title">【重要】ゴミ収集日変更</div></div>
+                </div>
+            </div>
+        </div>
+
+
+        <div id="page-random" class="page">
+            <button class="btn outline" onclick="openPage('page-home')" style="margin-bottom:15px; width:auto;" data-i18n="back">戻る</button>
+            <h2 data-i18n="random_shop">今日のおみくじ＆お店</h2>
+            <div id="omikuji-stage" class="omikuji-stage">
+                <div id="sakura-container"></div>
+                <i class="fa-solid fa-box-open omikuji-box-img" id="omikuji-box" onclick="playOmikuji()"></i>
+                <div class="omikuji-stick" id="omikuji-stick"></div>
+            </div>
+            <p style="text-align:center; color:var(--text-sub);" id="omikuji-hint" data-i18n="tap_box">箱をタップして運勢を占おう！</p>
+            <div id="omikuji-result" class="omikuji-result-card hidden">
+                <div style="font-size:0.9rem; color:#888;" data-i18n="todays_fortune">今日の運勢</div>
+                <div style="font-size:4rem; font-weight:bold; color:var(--danger); margin:10px 0; font-family: serif;" id="fortune-text">大吉</div>
+                <div style="background:#F5F5F5; border-radius:12px; padding:15px; margin-top:20px; text-align:left;">
+                    <span style="background:var(--secondary); color:white; font-size:0.7rem; padding:3px 8px; border-radius:4px;" data-i18n="rec_spot">おすすめスポット</span>
+                    <h3 style="margin:10px 0;" id="shop-name">Shop Name</h3>
+                    <p style="font-size:0.9rem; color:#555;" id="shop-desc">Desc</p>
+                </div>
+                <button class="btn" style="margin-top:20px;" onclick="showToast(t('map_simulated'))" data-i18n="open_map">マップを開く</button>
+            </div>
+        </div>
+
+
+        <div id="page-account" class="page">
+            <h2 data-i18n="my_page">マイページ</h2>
+            <div class="card" style="text-align:center;">
+                <div class="point-circle">
+                    <div class="point-inner">
+                        <span style="font-size:0.8rem; color:#888;">Point</span>
+                        <strong style="font-size:1.8rem; color:var(--primary);" id="account-points">--</strong>
+                    </div>
+                </div>
+                <div class="user-name-container">
+                    <div id="display-name-area" style="display:flex; align-items:center; gap:10px;">
+                        <span class="name-display" id="user-name-text">User</span>
+                        <i class="fa-solid fa-pen edit-icon" onclick="startEditName()"></i>
+                    </div>
+                    <div id="edit-name-area" class="name-edit-box">
+                        <input type="text" id="user-name-input" class="name-input" maxlength="10">
+                        <button class="btn" style="width:auto; padding:8px 15px;" onclick="saveName()" data-i18n="save">保存</button>
+                    </div>
+                </div>
+                <button class="btn secondary" onclick="openPage('page-my-coupons')"><i class="fa-solid fa-ticket"></i> <span data-i18n="view_coupons">所持クーポンを見る</span></button>
+            </div>
+            <h3 style="font-size:1.1rem; margin-top:30px;" data-i18n="settings">設定</h3>
+            <div class="card">
+                 <div style="padding:15px 0; border-bottom:1px solid #eee; cursor:pointer;" onclick="openPage('page-settings')" data-i18n="app_settings">アプリ設定</div>
+                 <div style="padding:15px 0; border-bottom:1px solid #eee; color:var(--danger); cursor:pointer;" onclick="confirmResetData()" data-i18n="reset_data">データのリセット</div>
+            </div>
+        </div>
+        
+        <div id="page-info" class="page">
+            <button class="btn outline" onclick="openPage('page-home')" style="margin-bottom:15px; width:auto;" data-i18n="close">閉じる</button>
+            <h2 data-i18n="how_to_use">アプリの使い方</h2>
+            <div class="card">
+                <h3><i class="fa-solid fa-heart"></i> <span data-i18n="purpose_title">アプリの目的</span></h3>
+                <p data-i18n="purpose_desc">戸上アプリは、千曲市の魅力を再発見し、楽しみながら健康（Well-being）を高めるためのアプリです。</p>
+            </div>
+        </div>
+        
+        <div id="page-settings" class="page">
+             <button class="btn outline" onclick="openPage('page-home')" style="margin-bottom:15px; width:auto;" data-i18n="close">閉じる</button>
+             <h2 data-i18n="settings">設定</h2>
+             <div class="card">
+                 <div class="setting-group">
+                     <span class="setting-label" data-i18n="font_size">文字サイズ</span>
+                     <select id="setting-font" class="setting-select" onchange="changeFontSize(this.value)">
+                         <option value="normal" data-i18n="size_normal">標準</option>
+                         <option value="large" data-i18n="size_large">大</option>
+                     </select>
+                 </div>
+                 <div class="setting-group">
+                     <span class="setting-label" data-i18n="language">言語</span>
+                     <select id="setting-lang" class="setting-select" onchange="changeLanguage(this.value)">
+                         <option value="ja">日本語</option>
+                         <option value="en">English</option>
+                     </select>
+                 </div>
+                 <div class="setting-group">
+                     <span class="setting-label" data-i18n="notification">通知</span>
+                     <label class="toggle-switch">
+                         <input type="checkbox" id="setting-notif" onchange="changeNotification(this.checked)">
+                         <span class="slider"></span>
+                     </label>
+                 </div>
+             </div>
+        </div>
+
+
+    </main>
+
+
+    <div id="feedback" class="feedback-overlay">
+        <i id="feedback-icon" class="fa-solid fa-circle-check feedback-icon correct"></i>
+    </div>
+
+
+    <nav class="bottom-nav">
+        <div class="nav-item active" onclick="openPage('page-home')" id="nav-home">
+            <i class="fa-solid fa-house"></i><span data-i18n="home">ホーム</span>
+        </div>
+        <div class="nav-item" onclick="openPage('page-account')" id="nav-account">
+            <i class="fa-solid fa-user"></i><span data-i18n="account">アカウント</span>
+        </div>
+    </nav>
+
+
+    <script>
+        // --- 0. 言語リソース (Dictionary) ---
+        const translations = {
+            ja: {
+                app_name: "戸上アプリ",
+                hello: "こんにちは",
+                feeling_query: "今日の気分はいかがですか？",
+                chikuma_city: "千曲市",
+                tap_points: "タップして使う・貯める",
+                menu: "メニュー",
+                amusement: "アミューズメント",
+                amusement_sub: "クイズ・スタンプラリー",
+                onsen_diag: "温泉診断",
+                onsen_diag_sub: "あなたに合う湯",
+                kairan: "回覧板",
+                kairan_sub: "デジタル回覧板",
+                random_shop: "ランダムお店",
+                random_shop_sub: "今日のおみくじ",
+                back_home: "ホームへ",
+                back: "戻る",
+                current_points: "現在の保有ポイント",
+                coupon_gacha: "クーポンガチャ",
+                point_exchange: "ポイント交換",
+                gacha_desc: "1回 100pt でお得なクーポンが当たる！",
+                gacha_btn: "100ptで回す",
+                receive_btn: "受け取る",
+                exchange_desc: "貯まったポイントを景品と交換できます。",
+                item_sticker: "戸上アプリ特製ステッカー",
+                item_bag: "千曲市オリジナルエコバッグ",
+                exchange_btn: "交換",
+                my_coupons: "所持クーポン",
+                enjoy_chikuma: "千曲を楽しむ",
+                earn_points: "遊びながらポイントを貯めよう！",
+                quiz_challenge: "クイズに挑戦",
+                quiz_desc: "千曲市の歴史や地理を学ぼう。",
+                stamp_rally: "戸上スタンプラリー",
+                stamp_desc: "街を歩いて9箇所のスタンプを集めよう。",
+                select_quiz: "クイズ選択",
+                difficulty_select: "難易度で選ぶ",
+                genre_select: "ジャンルで選ぶ",
+                quiz_easy: "簡単",
+                quiz_normal: "普通",
+                quiz_hard: "難しい",
+                quiz_history: "歴史",
+                quiz_geography: "地理",
+                quit: "中断",
+                quiz_finished: "クイズ終了！",
+                your_score: "あなたの正解数は...",
+                back_menu: "メニューへ戻る",
+                stamp_book: "千曲 散策帖 (全9箇所)",
+                select_spot: "スポットを選択してください",
+                tap_pin_desc: "地図上のピンをタップして詳細を確認しましょう。",
+                check_in: "チェックイン",
+                notice_important: "重要",
+                notice_trash_title: "【重要】ゴミ収集日変更",
+                notice_trash_msg: "2/1よりゴミ収集日が変更になります。",
+                tap_box: "箱をタップして運勢を占おう！",
+                todays_fortune: "今日の運勢",
+                rec_spot: "おすすめスポット",
+                open_map: "マップを開く",
+                map_simulated: "マップを起動しました（模擬）",
+                my_page: "マイページ",
+                save: "保存",
+                view_coupons: "所持クーポンを見る",
+                settings: "設定",
+                app_settings: "アプリ設定",
+                reset_data: "データのリセット",
+                close: "閉じる",
+                how_to_use: "アプリの使い方",
+                purpose_title: "アプリの目的",
+                purpose_desc: "千曲市の魅力を再発見し、楽しみながら健康（Well-being）を高めるためのアプリです。",
+                font_size: "文字サイズ",
+                size_normal: "標準",
+                size_large: "大",
+                language: "言語",
+                notification: "通知",
+                home: "ホーム",
+                account: "アカウント",
+                
+                // JS Alerts
+                msg_point_get: "pt 獲得しました！",
+                msg_short_point: "ポイントが不足しています。",
+                msg_name_input: "名前を入力してください",
+                msg_name_changed: "名前を変更しました",
+                msg_lang_set: "言語を日本語に設定しました",
+                msg_notif_on: "通知をONにしました",
+                msg_notif_off: "通知をOFFにしました",
+                msg_gacha_confirm: "100pt消費してガチャを回しますか？",
+                msg_exchange_confirm: "を交換しますか？",
+                msg_exchange_done: "交換手続きが完了しました。",
+                msg_quiz_daily_done: "このクイズは今日すでに挑戦済みです。",
+                msg_reset_confirm: "本当にすべてのデータを初期化しますか？",
+                
+                // Onsen
+                onsen_q1: "まずは今の気分を教えてください。",
+                onsen_a1_0: "日頃の疲れを癒やしたい",
+                onsen_a1_1: "楽しくリフレッシュしたい",
+                onsen_a1_2: "お肌をツルツルにしたい",
+                onsen_q2: "お湯の好みはありますか？",
+                onsen_a2_0: "独特な香りの「硫黄泉」",
+                onsen_a2_1: "優しい肌触りの「単純泉」",
+                onsen_a2_2: "色が面白い「変わり種」",
+                onsen_q3: "どんな雰囲気で入りたいですか？",
+                onsen_a3_0: "昭和レトロな銭湯スタイル",
+                onsen_a3_1: "広くて綺麗なモダン施設",
+                onsen_a3_2: "景色が良い露天風呂",
+                onsen_diagnosing: "診断中...",
+                onsen_result_msg: "あなたにおすすめの温泉はこちらです！"
+            },
+            en: {
+                app_name: "Togami App",
+                hello: "Hello",
+                feeling_query: "How are you feeling today?",
+                chikuma_city: "Chikuma City",
+                tap_points: "Tap to Use/Earn",
+                menu: "Menu",
+                amusement: "Amusement",
+                amusement_sub: "Quiz & Stamp Rally",
+                onsen_diag: "Onsen Diagnosis",
+                onsen_diag_sub: "Find your hot spring",
+                kairan: "Circular",
+                kairan_sub: "Digital Community Board",
+                random_shop: "Random Shop",
+                random_shop_sub: "Today's Fortune",
+                back_home: "Home",
+                back: "Back",
+                current_points: "Current Points",
+                coupon_gacha: "Coupon Gacha",
+                point_exchange: "Redeem Points",
+                gacha_desc: "Win coupons for 100pt!",
+                gacha_btn: "Spin (100pt)",
+                receive_btn: "Get it!",
+                exchange_desc: "Exchange points for gifts.",
+                item_sticker: "Original Sticker",
+                item_bag: "Original Eco Bag",
+                exchange_btn: "Redeem",
+                my_coupons: "My Coupons",
+                enjoy_chikuma: "Enjoy Chikuma",
+                earn_points: "Play and earn points!",
+                quiz_challenge: "Quiz Challenge",
+                quiz_desc: "Learn history and geography.",
+                stamp_rally: "Stamp Rally",
+                stamp_desc: "Collect 9 stamps around the city.",
+                select_quiz: "Select Quiz",
+                difficulty_select: "By Difficulty",
+                genre_select: "By Genre",
+                quiz_easy: "Easy",
+                quiz_normal: "Normal",
+                quiz_hard: "Hard",
+                quiz_history: "History",
+                quiz_geography: "Geography",
+                quit: "Quit",
+                quiz_finished: "Quiz Finished!",
+                your_score: "Your Score",
+                back_menu: "Back to Menu",
+                stamp_book: "Stamp Book (9 Spots)",
+                select_spot: "Select a Spot",
+                tap_pin_desc: "Tap a pin on the map for details.",
+                check_in: "Check In",
+                notice_important: "Important",
+                notice_trash_title: "Garbage Day Change",
+                notice_trash_msg: "Collection schedule changes from Feb 1.",
+                tap_box: "Tap box for fortune!",
+                todays_fortune: "Today's Fortune",
+                rec_spot: "Recommended Spot",
+                open_map: "Open Map",
+                map_simulated: "(Simulation) Map Opened",
+                my_page: "My Page",
+                save: "Save",
+                view_coupons: "View Coupons",
+                settings: "Settings",
+                app_settings: "App Settings",
+                reset_data: "Reset Data",
+                close: "Close",
+                how_to_use: "How to Use",
+                purpose_title: "Purpose",
+                purpose_desc: "Discover Chikuma's charm and improve well-being.",
+                font_size: "Font Size",
+                size_normal: "Normal",
+                size_large: "Large",
+                language: "Language",
+                notification: "Notifications",
+                home: "Home",
+                account: "Account",
+
+
+                // JS Alerts
+                msg_point_get: "pt earned!",
+                msg_short_point: "Not enough points.",
+                msg_name_input: "Please enter your name.",
+                msg_name_changed: "Name updated.",
+                msg_lang_set: "Language set to English.",
+                msg_notif_on: "Notifications ON.",
+                msg_notif_off: "Notifications OFF.",
+                msg_gacha_confirm: "Spend 100pt to spin?",
+                msg_exchange_confirm: "Exchange for ",
+                msg_exchange_done: "Exchange completed.",
+                msg_quiz_daily_done: "You already played this quiz today.",
+                msg_reset_confirm: "Are you sure you want to reset all data?",
+                
+                // Onsen
+                onsen_q1: "How are you feeling?",
+                onsen_a1_0: "Need relaxation",
+                onsen_a1_1: "Want to have fun",
+                onsen_a1_2: "Want beauty care",
+                onsen_q2: "Water preference?",
+                onsen_a2_0: "Sulfur (Unique smell)",
+                onsen_a2_1: "Simple (Gentle)",
+                onsen_a2_2: "Unique Color",
+                onsen_q3: "Atmosphere?",
+                onsen_a3_0: "Retro style",
+                onsen_a3_1: "Modern & Clean",
+                onsen_a3_2: "Great View",
+                onsen_diagnosing: "Diagnosing...",
+                onsen_result_msg: "Here is your recommended Onsen!"
+            }
+        };
+
+
+        // 現在の言語に応じたテキストを取得するヘルパー
+        function t(key) {
+            const lang = appData.settings.language;
+            return translations[lang][key] || translations['ja'][key] || key;
+        }
+
+
+        // --- 1. アプリ基盤 ---
+        const APP_DATA_KEY = 'chikuma_app_v4.2_data';
+        let appData = {
+            points: 1250,
+            coupons: [],
+            stamps: [],
+            dailyFlags: {}, 
+            userName: "User",
+            settings: {
+                fontSize: "normal",
+                language: "ja",
+                notifications: true
+            }
+        };
+
+
+        function loadData() {
+            const stored = localStorage.getItem(APP_DATA_KEY);
+            if(stored) {
+                const parsed = JSON.parse(stored);
+                appData = { ...appData, ...parsed, settings: { ...appData.settings, ...parsed.settings } };
+            }
+            updatePointsUI();
+            applySettingsUI();
+            document.getElementById('user-name-text').innerText = appData.userName;
+        }
+
+
+        function saveData() {
+            localStorage.setItem(APP_DATA_KEY, JSON.stringify(appData));
+            updatePointsUI();
+        }
+
+
+        // --- 2. UI反映 & 設定 ---
+        function applySettingsUI() {
+            // フォントサイズ: bodyクラス + CSS変数
+            document.getElementById('setting-font').value = appData.settings.fontSize;
+            if(appData.settings.fontSize === 'large') {
+                document.body.classList.add('text-large');
+            } else {
+                document.body.classList.remove('text-large');
+            }
+
+
+            // 言語
+            document.getElementById('setting-lang').value = appData.settings.language;
+            updateLanguageUI();
+
+
+            // 通知
+            document.getElementById('setting-notif').checked = appData.settings.notifications;
+        }
+
+
+        function changeFontSize(val) {
+            appData.settings.fontSize = val;
+            saveData();
+            if(val === 'large') document.body.classList.add('text-large');
+            else document.body.classList.remove('text-large');
+        }
+
+
+        function changeLanguage(val) {
+            appData.settings.language = val;
+            saveData();
+            updateLanguageUI();
+            showToast(t('msg_lang_set'));
+        }
+
+
+        function updateLanguageUI() {
+            // data-i18n属性を持つ全ての要素を更新
+            document.querySelectorAll('[data-i18n]').forEach(el => {
+                const key = el.getAttribute('data-i18n');
+                el.innerText = t(key);
+            });
+        }
+
+
+        function changeNotification(checked) {
+            appData.settings.notifications = checked;
+            saveData();
+            showToast(checked ? t('msg_notif_on') : t('msg_notif_off'));
+        }
+
+
+        // --- 3. ユーティリティ ---
+        function openPage(pageId) {
+            window.scrollTo(0,0);
+            document.querySelectorAll('.page').forEach(el => el.classList.remove('active'));
+            document.getElementById(pageId).classList.add('active');
+            
+            document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+            if(pageId === 'page-home') document.getElementById('nav-home').classList.add('active');
+            if(pageId === 'page-account') document.getElementById('nav-account').classList.add('active');
+
+
+            if(pageId === 'page-point-hub') { updatePointsUI(); switchPointTab('gacha'); }
+        }
+
+
+        function showToast(msg) {
+            const container = document.getElementById('toast-container');
+            const el = document.createElement('div');
+            el.className = 'toast';
+            el.innerText = msg;
+            container.appendChild(el);
+            setTimeout(() => { el.remove(); }, 3500);
+        }
+
+
+        function showAlertModal(title, msg, iconClass = 'fa-circle-info') {
+            document.getElementById('modal-title').innerText = title;
+            document.getElementById('modal-msg').innerText = msg;
+            document.getElementById('modal-icon').innerHTML = `<i class="fa-solid ${iconClass}"></i>`;
+            document.getElementById('modal-btns-area').innerHTML = `<button class="btn" onclick="document.getElementById('modal-overlay').classList.remove('show')">OK</button>`;
+            document.getElementById('modal-overlay').classList.add('show');
+        }
+        
+        function showConfirmModal(title, msg, onYes) {
+            document.getElementById('modal-title').innerText = title;
+            document.getElementById('modal-msg').innerText = msg;
+            document.getElementById('modal-icon').innerHTML = `<i class="fa-solid fa-circle-question"></i>`;
+            const btnArea = document.getElementById('modal-btns-area');
+            btnArea.innerHTML = ''; 
+            const cancelBtn = document.createElement('button');
+            cancelBtn.className = 'btn outline';
+            cancelBtn.innerText = 'Cancel';
+            cancelBtn.onclick = () => document.getElementById('modal-overlay').classList.remove('show');
+            const okBtn = document.createElement('button');
+            okBtn.className = 'btn';
+            okBtn.innerText = 'OK';
+            okBtn.onclick = () => { document.getElementById('modal-overlay').classList.remove('show'); if(onYes) onYes(); };
+            btnArea.appendChild(cancelBtn);
+            btnArea.appendChild(okBtn);
+            document.getElementById('modal-overlay').classList.add('show');
+        }
+
+
+        // --- 4. ポイント・ガチャ ---
+        function updatePointsUI() {
+            const p = appData.points.toLocaleString();
+            document.getElementById('home-points').innerText = p;
+            document.getElementById('hub-points').innerText = p;
+            document.getElementById('account-points').innerText = p;
+            
+            const container = document.getElementById('coupon-list-container');
+            container.innerHTML = '';
+            if(appData.coupons.length === 0) {
+                container.innerHTML = `<div style="text-align:center; color:#999; padding:20px;">No Coupons.</div>`;
+            } else {
+                appData.coupons.forEach(c => {
+                    container.innerHTML += `<div class="coupon-ticket"><div class="coupon-icon"><i class="fa-solid ${c.icon}"></i></div><div class="coupon-content"><h4>${c.name}</h4><p>${c.desc}</p></div></div>`;
+                });
+            }
+        }
+        function addPoints(amount) {
+            appData.points += amount;
+            saveData();
+            showToast(`${amount} ${t('msg_point_get')}`);
+        }
+        function usePoints(amount) {
+            if(appData.points >= amount) {
+                appData.points -= amount;
+                saveData();
+                return true;
+            }
+            showAlertModal('Error', t('msg_short_point'), 'fa-coins');
+            return false;
+        }
+        function switchPointTab(tab) {
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById('tab-' + tab).classList.add('active');
+            document.getElementById('content-gacha').classList.add('hidden');
+            document.getElementById('content-exchange').classList.add('hidden');
+            document.getElementById('content-' + tab).classList.remove('hidden');
+        }
+        function playGacha() {
+            showConfirmModal(t('coupon_gacha'), t('msg_gacha_confirm'), () => {
+                if(!usePoints(100)) return;
+                const btn = document.getElementById('btn-draw-gacha');
+                const machine = document.getElementById('gacha-machine');
+                const capsule = document.getElementById('gacha-capsule');
+                btn.disabled = true;
+                machine.classList.add('shake-machine');
+                setTimeout(() => { machine.classList.remove('shake-machine'); capsule.classList.add('animate'); }, 800);
+                setTimeout(() => {
+                    const couponPool = [
+                        { name: "50円 OFF", desc: "Discount Coupon", icon: "fa-ice-cream" },
+                        { name: "100円 OFF", desc: "Onsen Discount", icon: "fa-hot-tub-person" },
+                        { name: "5% OFF", desc: "Souvenir Discount", icon: "fa-gift" }
+                    ];
+                    const result = couponPool[Math.floor(Math.random() * couponPool.length)];
+                    appData.coupons.unshift(result);
+                    saveData();
+                    document.getElementById('flash-overlay').classList.add('flash');
+                    setTimeout(() => document.getElementById('flash-overlay').classList.remove('flash'), 500);
+                    document.getElementById('new-coupon-display').innerHTML = `<div style="font-size:4rem; color:var(--secondary); margin:10px;"><i class="fa-solid ${result.icon}"></i></div><h3 style="margin:5px 0;">${result.name}</h3>`;
+                    document.getElementById('gacha-result-overlay').classList.add('active');
+                    capsule.classList.remove('animate');
+                    btn.disabled = false;
+                }, 1800);
+            });
+        }
+        function closeGachaResult() { document.getElementById('gacha-result-overlay').classList.remove('active'); }
+        function exchangeItem(itemName, cost) {
+            showConfirmModal(t('point_exchange'), `${t('msg_exchange_confirm')} ${itemName} (${cost}pt)`, () => {
+                if(usePoints(cost)) showAlertModal('Success', t('msg_exchange_done'), 'fa-check');
+            });
+        }
+
+
+        // --- 5. クイズ ---
+        let currentQuizSession = {};
+        function tryStartQuiz(category, labelKey) {
+            const today = new Date().toDateString();
+            if(appData.dailyFlags['quiz_' + category] === today) {
+                showAlertModal('Info', t('msg_quiz_daily_done'), 'fa-clock');
+                return;
+            }
+            // 簡易データ (英語対応のため関数内でt()を使用)
+            const qData = [
+                { q: "千曲市の特産品は？ / Famous product of Chikuma?", a: ["Apricot (あんず)", "Apple (りんご)", "Grape (ぶどう)"], pt: 10 },
+                { q: "千曲川の別名は？ / Another name for Chikuma River?", a: ["Shinano River (信濃川)", "Tone River (利根川)", "Kiso River (木曽川)"], pt: 10 },
+                { q: "戸倉上山田温泉の泉質は？ / Characteristic of local Onsen?", a: ["Sulfur (硫黄泉)", "CO2 (炭酸泉)", "Iron (鉄泉)"], pt: 10 }
+            ];
+            
+            currentQuizSession = { category, questions: qData, currentIdx: 0, score: 0, totalPt: 0, basePt: 10 };
+            openPage('page-quiz-game');
+            document.getElementById('quiz-genre-label').innerText = t('quiz_' + category);
+            document.getElementById('quiz-result-view').classList.add('hidden');
+            document.getElementById('quiz-content').classList.remove('hidden');
+            showQuizQuestion();
+        }
+        function showQuizQuestion() {
+            const sess = currentQuizSession;
+            const q = sess.questions[sess.currentIdx];
+            document.getElementById('quiz-num').innerText = sess.currentIdx + 1;
+            document.getElementById('question-text').innerText = q.q;
+            document.getElementById('quiz-bar-fill').style.width = ((sess.currentIdx) / 3) * 100 + '%';
+            
+            const btnContainer = document.getElementById('answer-buttons');
+            btnContainer.innerHTML = '';
+            let options = q.a.map((txt, i) => ({ text: txt, isCorrect: i === 0 }));
+            // Shuffle
+            for (let i = options.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [options[i], options[j]] = [options[j], options[i]]; }
+            
+            options.forEach((opt) => {
+                const btn = document.createElement('button');
+                btn.className = 'quiz-btn';
+                btn.innerText = opt.text;
+                btn.onclick = () => answerQuiz(opt.isCorrect);
+                btnContainer.appendChild(btn);
+            });
+        }
+        function answerQuiz(isCorrect) {
+            const overlay = document.getElementById('feedback');
+            document.getElementById('feedback-icon').className = isCorrect ? 'fa-solid fa-circle-check feedback-icon correct' : 'fa-solid fa-circle-xmark feedback-icon incorrect';
+            overlay.classList.add('feedback-active');
+            if(isCorrect) { currentQuizSession.score++; currentQuizSession.totalPt += currentQuizSession.basePt; }
+            setTimeout(() => {
+                overlay.classList.remove('feedback-active');
+                currentQuizSession.currentIdx++;
+                if (currentQuizSession.currentIdx < 3) showQuizQuestion();
+                else finishQuiz();
+            }, 800);
+        }
+        function finishQuiz() {
+            appData.dailyFlags['quiz_' + currentQuizSession.category] = new Date().toDateString();
+            document.getElementById('quiz-content').classList.add('hidden');
+            document.getElementById('quiz-result-view').classList.remove('hidden');
+            document.getElementById('quiz-score').innerText = currentQuizSession.score;
+            document.getElementById('quiz-points').innerText = currentQuizSession.totalPt;
+            document.getElementById('quiz-bar-fill').style.width = '100%';
+            if(currentQuizSession.totalPt > 0) addPoints(currentQuizSession.totalPt);
+        }
+        function quitQuiz() { openPage('page-quiz-menu'); }
+
+
+        // --- 6. スタンプラリー ---
+        const stampSpots = [
+            { id: 's1', name: 'Togami Shrine', top: '10%', left: '20%', icon: 'fa-torii-gate' },
+            { id: 's2', name: 'Chikuma St.', top: '20%', left: '60%', icon: 'fa-train' },
+            { id: 's3', name: 'Manyo Park', top: '30%', left: '30%', icon: 'fa-tree' },
+            { id: 's4', name: 'Mori Shogun', top: '40%', left: '70%', icon: 'fa-landmark' },
+            { id: 's5', name: 'Apricot Village', top: '50%', left: '20%', icon: 'fa-seedling' },
+            { id: 's6', name: 'Obasute', top: '60%', left: '50%', icon: 'fa-mountain-sun' },
+            { id: 's7', name: 'Onsen Town', top: '70%', left: '80%', icon: 'fa-hot-tub-person' },
+            { id: 's8', name: 'Arato Castle', top: '80%', left: '30%', icon: 'fa-chess-rook' },
+            { id: 's9', name: 'Oike Camp', top: '85%', left: '60%', icon: 'fa-campground' }
+        ];
+        function initStampRally() {
+            openPage('page-stamp-rally');
+            renderStampCard();
+            renderMap();
+        }
+        function renderStampCard() {
+            const grid = document.getElementById('stamp-grid-container');
+            grid.innerHTML = '';
+            stampSpots.forEach(spot => {
+                const isStamped = appData.stamps.includes(spot.id);
+                grid.innerHTML += `<div class="stamp-slot"><div style="font-size:0.6rem; text-align:center; color:#8d6e63;">${spot.name.split(' ')[0]}</div><div class="stamp-mark ${isStamped ? 'visible' : ''}">OK</div></div>`;
+            });
+        }
+        function renderMap() {
+            const mapEl = document.getElementById('stamp-map');
+            mapEl.innerHTML = ''; 
+            stampSpots.forEach(spot => {
+                const isStamped = appData.stamps.includes(spot.id);
+                const el = document.createElement('div');
+                el.className = `map-spot ${isStamped ? 'stamped' : 'active'}`;
+                el.style.top = spot.top;
+                el.style.left = spot.left;
+                el.innerHTML = `<i class="fa-solid ${isStamped ? 'fa-check' : spot.icon}"></i>`;
+                el.onclick = () => selectSpot(spot, isStamped);
+                mapEl.appendChild(el);
+            });
+        }
+        function selectSpot(spot, isStamped) {
+            document.getElementById('spot-name').innerText = spot.name;
+            const btn = document.getElementById('stamp-btn');
+            if(isStamped) {
+                btn.disabled = true;
+                btn.innerHTML = '<i class="fa-solid fa-check"></i> Done';
+                btn.className = 'btn secondary';
+            } else {
+                btn.disabled = false;
+                btn.innerHTML = `<i class="fa-solid fa-location-dot"></i> ${t('check_in')}`;
+                btn.className = 'btn';
+                btn.onclick = () => {
+                     appData.stamps.push(spot.id);
+                     addPoints(50);
+                     renderStampCard(); renderMap(); selectSpot(spot, true);
+                     showAlertModal('Stamped!', '50pt GET!', 'fa-stamp');
+                };
+            }
+        }
+
+
+        // --- 7. 温泉診断 (ロジック強化) ---
+        // 温泉データ定義 (属性: [Relax, WaterType, Vibe])
+        // Relax: 0=Heal, 1=Fun, 2=Beauty
+        // Water: 0=Sulfur, 1=Simple, 2=Unique
+        // Vibe: 0=Retro, 1=Modern, 2=View
+        const onsenDatabase = [
+            { name: "亀の湯 (Kame no Yu)", desc: "The Sento. Retro tile art.", features: [0, 1, 0] }, 
+            { name: "万葉超音波温泉 (Manyo Onsen)", desc: "Kids love bubbles. Retro & Fun.", features: [1, 1, 0] },
+            { name: "瑞祥 (Zuisyo)", desc: "Spacious open-air bath & Sauna.", features: [1, 1, 1] },
+            { name: "白鳥園 (Hakucho-en)", desc: "Modern, Cafe, Beauty focused.", features: [2, 1, 1] },
+            { name: "戸倉観世温泉 (Kanze Onsen)", desc: "Unique Green water. Very traditional.", features: [0, 2, 0] },
+            { name: "大正ロマンの湯 (Taisho Roman)", desc: "Great view and historic vibe.", features: [0, 0, 2] }
+        ];
+
+
+        let onsenAnswers = []; 
+
+
+        function startOnsenDiagnosis() {
+            openPage('page-onsen');
+            document.getElementById('onsen-chat-area').innerHTML = '';
+            document.getElementById('onsen-options').innerHTML = '';
+            onsenAnswers = [];
+            addBotMsg(t('onsen_diagnosing'));
+            setTimeout(() => showOnsenStep(0), 500);
+        }
+        function addBotMsg(text) {
+            const d = document.createElement('div');
+            d.className = 'chat-msg fade-in';
+            d.innerText = text;
+            document.getElementById('onsen-chat-area').appendChild(d);
+            window.scrollTo(0, document.body.scrollHeight);
+        }
+        function showOnsenStep(stepIdx) {
+            if(stepIdx >= 3) { calculateOnsenResult(); return; }
+            
+            const qKey = `onsen_q${stepIdx+1}`;
+            const opts = [
+                { txt: t(`onsen_a${stepIdx+1}_0`), val: 0 },
+                { txt: t(`onsen_a${stepIdx+1}_1`), val: 1 },
+                { txt: t(`onsen_a${stepIdx+1}_2`), val: 2 }
+            ];
+
+
+            addBotMsg(t(qKey));
+            
+            const optArea = document.getElementById('onsen-options');
+            optArea.innerHTML = '';
+            opts.forEach((opt) => {
+                const btn = document.createElement('button');
+                btn.className = 'btn outline';
+                btn.style.background = 'white';
+                btn.innerText = opt.txt;
+                btn.onclick = () => {
+                    const u = document.createElement('div');
+                    u.className = 'chat-msg user fade-in';
+                    u.innerText = opt.txt;
+                    document.getElementById('onsen-chat-area').appendChild(u);
+                    
+                    onsenAnswers.push(opt.val);
+                    optArea.innerHTML = '';
+                    setTimeout(() => showOnsenStep(stepIdx + 1), 600);
+                };
+                optArea.appendChild(btn);
+            });
+        }
+
+
+        function calculateOnsenResult() {
+            addBotMsg(t('onsen_diagnosing'));
+            setTimeout(() => {
+                // スコアリング: ユーザーの回答配列 [a, b, c] と 各温泉のfeatures [x, y, z] の一致数を計算
+                let bestMatch = null;
+                let maxScore = -1;
+
+
+                onsenDatabase.forEach(onsen => {
+                    let score = 0;
+                    if(onsen.features[0] === onsenAnswers[0]) score += 3; // 気分は重視
+                    if(onsen.features[1] === onsenAnswers[1]) score += 2; // 泉質
+                    if(onsen.features[2] === onsenAnswers[2]) score += 2; // 雰囲気
+                    
+                    if(score > maxScore) {
+                        maxScore = score;
+                        bestMatch = onsen;
+                    }
+                });
+
+
+                addBotMsg(t('onsen_result_msg'));
+                const resultHtml = `
+                    <div class="card fade-in" style="margin-top:10px;">
+                        <h3 style="color:var(--primary); margin:0;">${bestMatch.name}</h3>
+                        <p style="font-size:0.9rem; margin-top:5px;">${bestMatch.desc}</p>
+                        <button class="btn" onclick="openPage('page-home')">${t('back_home')}</button>
+                    </div>
+                `;
+                document.getElementById('onsen-chat-area').insertAdjacentHTML('beforeend', resultHtml);
+                window.scrollTo(0, document.body.scrollHeight);
+            }, 1000);
+        }
+
+
+        // --- 8. その他 (名前, リセット, おみくじ) ---
+        function startEditName() {
+            document.getElementById('display-name-area').style.display = 'none';
+            document.getElementById('edit-name-area').classList.add('active');
+            document.getElementById('user-name-input').value = appData.userName;
+        }
+        function saveName() {
+            const newName = document.getElementById('user-name-input').value;
+            if(!newName) return showToast(t('msg_name_input'));
+            appData.userName = newName;
+            saveData();
+            document.getElementById('user-name-text').innerText = newName;
+            document.getElementById('edit-name-area').classList.remove('active');
+            document.getElementById('display-name-area').style.display = 'flex';
+            showToast(t('msg_name_changed'));
+        }
+        function confirmResetData() {
+            showConfirmModal('Reset', t('msg_reset_confirm'), () => {
+                localStorage.removeItem(APP_DATA_KEY);
+                location.reload();
+            });
+        }
+        function playOmikuji() {
+            document.getElementById('omikuji-box').classList.add('shaking');
+            setTimeout(() => {
+                document.getElementById('omikuji-box').classList.remove('shaking');
+                document.getElementById('omikuji-stick').classList.add('stick-appear');
+                setTimeout(() => {
+                    document.getElementById('omikuji-stage').style.display = 'none';
+                    document.getElementById('omikuji-hint').style.display = 'none';
+                    document.getElementById('omikuji-result').classList.remove('hidden');
+                    addPoints(10);
+                }, 1000);
+            }, 1000);
+        }
+
+
+        window.onload = loadData;
+
+
+    </script>
+</body>
+</html>
